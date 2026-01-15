@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Web Clone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #e5ddd5;
+        }
+        .container {
+            display: flex;
+            width: 900px;
+            height: 600px;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        /* Barra lateral */
+        .sidebar {
+            width: 20%;
+            background: #075e54;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+        }
+        .sidebar h2 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        .sidebar ul {
+            list-style: none;
+        }
+        .sidebar li {
+            padding: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .sidebar li:hover {
+            background: #128C7E;
+        }
+        /* Lista de contactos */
+        .contacts {
+            width: 30%;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #ddd;
+        }
+        .contact {
+            padding: 15px;
+            border-bottom: 1px solid #ddd;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .contact:hover {
+            background: #e9ecef;
+        }
+        .contact.selected {
+            background: #d4edda;
+        }
+        /* Chat principal */
+        .chat-section {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-header {
+            background: #075e54;
+            color: white;
+            padding: 10px;
+            font-size: 18px;
+            border-bottom: 1px solid #ddd;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+            background: #e5ddd5;
+            display: flex;
+            flex-direction: column;
+        }
+        .message {
+            max-width: 70%;
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            word-wrap: break-word;
+        }
+        .message.sent {
+            background: #dcf8c6;
+            align-self: flex-end;
+        }
+        .message.received {
+            background: #ffffff;
+            align-self: flex-start;
+        }
+        .chat-input {
+            display: flex;
+            padding: 10px;
+            background: #f0f0f0;
+            border-top: 1px solid #ddd;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 20px;
+            outline: none;
+        }
+        .chat-input button {
+            background: #075e54;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            margin-left: 5px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h2>Menú</h2>
+            <ul>
+                <li>📩 Chats</li>
+                <li>📂 Archivos</li>
+                <li>⭐ Starred</li>
+                <li>⚙ Configuración</li>
+            </ul>
+        </div>
+
+        <!-- Lista de contactos -->
+        <div class="contacts">
+            <div class="contact selected" onclick="selectContact('Juan Pérez')">Juan Pérez</div>
+            <div class="contact" onclick="selectContact('María Gómez')">María Gómez</div>
+            <div class="contact" onclick="selectContact('Carlos López')">Carlos López</div>
+        </div>
+
+        <!-- Chat -->
+        <div class="chat-section">
+            <div id="chat-header" class="chat-header">Selecciona un contacto</div>
+            <div id="chat" class="chat-messages"></div>
+            <div class="chat-input">
+                <input type="text" id="message" placeholder="Escribe un mensaje..." disabled>
+                <button onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ws = new WebSocket("ws://127.0.0.1:8080/ws");
+        const chatDiv = document.getElementById("chat");
+        const input = document.getElementById("message");
+        let currentContact = "";
+
+        function appendMessage(text, type = "received") {
+            if (!currentContact) return;
+            const message = document.createElement("div");
+            message.classList.add("message", type);
+            message.textContent = text;
+            chatDiv.appendChild(message);
+            chatDiv.scrollTop = chatDiv.scrollHeight; // Auto-scroll
+        }
+
+        ws.onopen = () => {
+            console.log("🔵 Conectado al servidor WebSocket");
+        };
+
+        ws.onmessage = (event) => {
+            appendMessage(event.data, "received");
+        };
+
+        ws.onclose = () => {
+            console.log("🔴 Desconectado del servidor WebSocket");
+        };
+
+        function sendMessage() {
+            if (input.value.trim() && currentContact) {
+                ws.send(input.value);
+                appendMessage(input.value, "sent");
+                input.value = "";
+            }
+        }
+
+        input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+
+        function selectContact(name) {
+            currentContact = name;
+            document.getElementById("chat-header").textContent = name;
+            input.disabled = false;
+
+            // Quitar selección previa
+            document.querySelectorAll(".contact").forEach(contact => {
+                contact.classList.remove("selected");
+            });
+
+            // Marcar nuevo seleccionado
+            event.target.classList.add("selected");
+
+            // Limpiar mensajes previos
+            chatDiv.innerHTML = "";
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[package]
+name = "Guicoo_WS"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+warp = "0.3"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.26.2"
+futures-util = "0.3"
+chrono = "0.4"
+rand = "0.9.0"
